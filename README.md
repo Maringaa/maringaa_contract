@@ -1,22 +1,82 @@
-# Soroban Project
+# Maringa: Soroban Smart Contracts (Rust / WASM)
 
-## Project Structure
+This project contains the on-chain programmable settlement layer for Maringa on the Stellar network. Written in Rust using the Soroban SDK, these contracts execute multi-party payouts and milestone escrows with trustless execution.
 
-This repository uses the recommended structure for a Soroban project:
+---
 
-```text
-.
-├── contracts
-│   └── hello_world
-│       ├── src
-│       │   ├── lib.rs
-│       │   └── test.rs
-│       └── Cargo.toml
-├── Cargo.toml
-└── README.md
+## ⛓️ Blockchain Integration Flow
+
+Our backend settlement engine orchestrates blockchain state changes by submitting contract invocations and listening to indexed events.
+
+```mermaid
+graph TD
+    subgraph NestJS App Server
+        Saga[Settlement Saga Coordinator]
+        Indexer[Stellar Ledger Indexer]
+    end
+
+    subgraph Stellar Network
+        RPC[Soroban RPC Node]
+        Escrow[Escrow WASM Contract]
+        Splitter[Revenue Splitter WASM Contract]
+        USDC[USDC Stellar Asset Contract]
+    end
+
+    Saga -->|1. Submit Tx: invoke release_milestone / distribute| RPC
+    RPC -->|2. Verify Auth & execute state change| Escrow
+    RPC -->|2. Verify Auth & execute split| Splitter
+    Escrow -->|3. Transfer tokens| USDC
+    Splitter -->|3. Transfer tokens| USDC
+    USDC -.->|4. Emit Contract Event| RPC
+    RPC -.->|5. ledger_close events| Indexer
+    Indexer -->|6. Trigger Ledger Debit/Credit updates| Saga
 ```
 
-- New Soroban contracts can be put in `contracts`, each in their own directory. There is already a `hello_world` contract in there to get you started.
-- If you initialized this project with any other example contracts via `--with-example`, those contracts will be in the `contracts` directory as well.
-- Contracts should have their own `Cargo.toml` files that rely on the top-level `Cargo.toml` workspace for their dependencies.
-- Frontend libraries can be added to the top-level directory as well. If you initialized this project with a frontend template via `--frontend-template` you will have those files already included.
+---
+
+## 📦 Deployed Contracts
+
+### 1. Milestone Escrow (`contracts/escrow`)
+Locks project funds on-chain and releases them to the contractor sequentially based on predefined milestone percentages. Includes dispute/arbitration refund capabilities.
+*   **State Keys (Persistent):** `Client`, `Contractor`, `Arbiter`, `Token`, `TotalAmount`, `Milestones`, `MilestonesReleased`, `AmountDeposited`.
+*   **Methods:**
+    *   `initialize(client, contractor, arbiter, token, total_amount, milestones)`
+    *   `deposit(amount)`
+    *   `release_milestone(caller, milestone_id)` (requires client or arbiter authorization)
+    *   `refund(amount)` (requires arbiter authorization)
+
+### 2. Revenue Splitter (`contracts/revenue-splitter`)
+Distributes incoming funds instantly to multiple recipient wallets based on basis points (where 10,000 basis points = 100.00%). Corrects for integer division rounding remainders by assigning any leftover fraction to the final recipient.
+*   **State Keys (Instance):** `Owner`, `Token`, `Shares`.
+*   **Methods:**
+    *   `initialize(owner, token, shares)`
+    *   `distribute(sender, amount)`
+
+---
+
+## 🚀 Running Commands
+
+### Run Unit Tests
+Execute the Rust testing suites to verify contract invariants, auth mocks, and math:
+```bash
+cargo test
+```
+
+### Build WebAssembly Binaries
+Compile Rust contracts into highly-optimized WASM binaries for Stellar:
+```bash
+stellar contract build
+```
+Optimized binaries are written to `target/wasm32v1-none/release/`.
+
+---
+
+## 🧪 CI/CD Workflow
+
+The project's GitHub Actions workflow is located at [.github/workflows/ci.yml](file:///home/samuel/works/waves/maringa/contracts/.github/workflows/ci.yml). On every push or pull request to the `main` branch, it runs:
+1.  **Code Checkout**
+2.  **Rust Toolchain Setup** (with `wasm32v1-none` target)
+3.  **Cargo Dependency Cache Restores**
+4.  **Stellar CLI installation**
+5.  **Rust Unit Tests Execution** (`cargo test`)
+6.  **WASM Smart Contract Compilation** (`stellar contract build`)
