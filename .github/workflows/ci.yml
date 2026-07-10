@@ -24,11 +24,8 @@ jobs:
       - name: Cache Cargo Dependencies
         uses: swatinem/rust-cache@v2
 
-      - name: Install Stellar CLI
-        run: cargo install --locked stellar-cli
-
       - name: Run Cargo Tests
         run: cargo test
 
       - name: Build Soroban WASM Binaries
-        run: stellar contract build
+        run: cargo build --target wasm32v1-none --release
