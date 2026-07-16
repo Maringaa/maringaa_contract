@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, Symbol, log};
+use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env};
 
 #[contract]
 pub struct EscrowContract;
@@ -18,12 +18,19 @@ pub enum DataKey {
     Initialized,
 }
 
-#[contracttype]
+#[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MilestoneReleasedEvent {
     pub escrow_id: Address,
     pub milestone_id: u32,
     pub amount_released: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EscrowRefundedEvent {
+    pub client: Address,
+    pub amount: i128,
 }
 
 #[contractimpl]
@@ -131,14 +138,11 @@ impl EscrowContract {
         token_client.transfer(&env.current_contract_address(), &contractor, &amount_to_release);
 
         // Emit milestone released event
-        env.events().publish(
-            (Symbol::new(&env, "milestone_released"),),
-            MilestoneReleasedEvent {
-                escrow_id: env.current_contract_address(),
-                milestone_id,
-                amount_released: amount_to_release,
-            },
-        );
+        MilestoneReleasedEvent {
+            escrow_id: env.current_contract_address(),
+            milestone_id,
+            amount_released: amount_to_release,
+        }.publish(&env);
     }
 
     /// Refunds remaining funds back to client (invoked by contractor or arbiter)
@@ -171,10 +175,10 @@ impl EscrowContract {
         token_client.transfer(&env.current_contract_address(), &client, &amount);
 
         // Emit refund event
-        env.events().publish(
-            (Symbol::new(&env, "escrow_refunded"),),
-            (client, amount),
-        );
+        EscrowRefundedEvent {
+            client,
+            amount,
+        }.publish(&env);
     }
 }
 

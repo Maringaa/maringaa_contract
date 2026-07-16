@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, Map, Symbol, Vec};
+use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env, Map};
 
 #[contract]
 pub struct RevenueSplitterContract;
@@ -13,7 +13,7 @@ pub enum DataKey {
     Initialized,
 }
 
-#[contracttype]
+#[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RevenueSplitEvent {
     pub splitter: Address,
@@ -87,14 +87,11 @@ impl RevenueSplitterContract {
         }
 
         // Emit revenue split event
-        env.events().publish(
-            (Symbol::new(&env, "revenue_split"),),
-            RevenueSplitEvent {
-                splitter: env.current_contract_address(),
-                sender,
-                amount,
-            },
-        );
+        RevenueSplitEvent {
+            splitter: env.current_contract_address(),
+            sender,
+            amount,
+        }.publish(&env);
     }
 }
 

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use super::*;
-use soroban_sdk::{testutils::Address as _, Address, Env, IntoVal};
+use soroban_sdk::{testutils::Address as _, Address, Env};
 use soroban_sdk::token::Client as TokenClient;
 use soroban_sdk::token::StellarAssetClient as TokenAdminClient;
 
@@ -17,7 +17,7 @@ fn test_escrow_lifecycle() {
     let token_admin = Address::generate(&env);
 
     // 2. Register mock token
-    let token_contract_id = env.register_stellar_asset_contract(token_admin.clone());
+    let token_contract_id = env.register_stellar_asset_contract_v2(token_admin.clone()).address();
     let token = TokenClient::new(&env, &token_contract_id);
     let token_admin_client = TokenAdminClient::new(&env, &token_contract_id);
 
@@ -69,7 +69,7 @@ fn test_escrow_refund() {
     let token_admin = Address::generate(&env);
 
     // 2. Register mock token
-    let token_contract_id = env.register_stellar_asset_contract(token_admin.clone());
+    let token_contract_id = env.register_stellar_asset_contract_v2(token_admin.clone()).address();
     let token = TokenClient::new(&env, &token_contract_id);
     let token_admin_client = TokenAdminClient::new(&env, &token_contract_id);
 

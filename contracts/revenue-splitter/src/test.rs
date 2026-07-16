@@ -18,7 +18,7 @@ fn test_splitter_distribution() {
     let token_admin = Address::generate(&env);
 
     // Register token
-    let token_contract_id = env.register_stellar_asset_contract(token_admin.clone());
+    let token_contract_id = env.register_stellar_asset_contract_v2(token_admin.clone()).address();
     let token = TokenClient::new(&env, &token_contract_id);
     let token_admin_client = TokenAdminClient::new(&env, &token_contract_id);
 
