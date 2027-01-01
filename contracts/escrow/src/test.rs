@@ -265,3 +265,41 @@ fn test_arbiter_refund_after_partial_release() {
     assert_eq!(token.balance(&client_addr), 4700i128);
     assert_eq!(token.balance(&contract_id), 0i128);
 }
+
+#[test]
+#[should_panic(expected = "milestones must be greater than zero")]
+fn test_zero_milestones() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(EscrowContract, ());
+    let escrow_client = EscrowContractClient::new(&env, &contract_id);
+
+    escrow_client.initialize(
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &1000i128,
+        &0u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "total_amount must be positive")]
+fn test_non_positive_total_amount() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register(EscrowContract, ());
+    let escrow_client = EscrowContractClient::new(&env, &contract_id);
+
+    escrow_client.initialize(
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &0i128,
+        &2u32,
+    );
+}
