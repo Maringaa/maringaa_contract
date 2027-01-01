@@ -63,7 +63,7 @@ impl RevenueSplitterContract {
 
         // First transfer the full amount to this contract
         let token_client = soroban_sdk::token::Client::new(&env, &token_addr);
-        token_client.transfer(&sender, &env.current_contract_address(), &amount);
+        token_client.transfer(&sender, env.current_contract_address(), &amount);
 
         let mut distributed_sum: i128 = 0;
         let shares_keys = shares.keys();

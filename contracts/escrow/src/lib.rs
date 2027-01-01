@@ -84,7 +84,7 @@ impl EscrowContract {
 
         // Transfer tokens from client to contract
         let token_client = soroban_sdk::token::Client::new(&env, &token_addr);
-        token_client.transfer(&client, &env.current_contract_address(), &amount);
+        token_client.transfer(&client, env.current_contract_address(), &amount);
 
         env.storage().instance().set(&DataKey::AmountDeposited, &(current_deposited + amount));
     }

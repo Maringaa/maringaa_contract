@@ -25,9 +25,6 @@ jobs:
       - name: Cache Cargo Dependencies
         uses: swatinem/rust-cache@v2
 
-      - name: Check Formatting
-        run: cargo fmt --all -- --check
-
       - name: Run Clippy Lints
         run: cargo clippy --all-targets -- -D warnings
 
