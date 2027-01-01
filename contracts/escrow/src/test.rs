@@ -132,3 +132,136 @@ fn test_unauthorized_release() {
     // Random hacker attempts to release milestone
     escrow_client.release_milestone(&hacker_addr, &1u32);
 }
+
+#[test]
+#[should_panic(expected = "already initialized")]
+fn test_double_initialize() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let client_addr = Address::generate(&env);
+    let contractor_addr = Address::generate(&env);
+    let arbiter_addr = Address::generate(&env);
+    let token_addr = Address::generate(&env);
+
+    let contract_id = env.register(EscrowContract, ());
+    let escrow_client = EscrowContractClient::new(&env, &contract_id);
+
+    escrow_client.initialize(
+        &client_addr,
+        &contractor_addr,
+        &arbiter_addr,
+        &token_addr,
+        &1000i128,
+        &2u32,
+    );
+    escrow_client.initialize(
+        &client_addr,
+        &contractor_addr,
+        &arbiter_addr,
+        &token_addr,
+        &1000i128,
+        &2u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "milestones must be released sequentially")]
+fn test_double_release_milestone() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let client_addr = Address::generate(&env);
+    let contractor_addr = Address::generate(&env);
+    let arbiter_addr = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+
+    let token_contract_id = env
+        .register_stellar_asset_contract_v2(token_admin.clone())
+        .address();
+    let token_admin_client = TokenAdminClient::new(&env, &token_contract_id);
+    token_admin_client.mint(&client_addr, &2000i128);
+
+    let contract_id = env.register(EscrowContract, ());
+    let escrow_client = EscrowContractClient::new(&env, &contract_id);
+
+    escrow_client.initialize(
+        &client_addr,
+        &contractor_addr,
+        &arbiter_addr,
+        &token_contract_id,
+        &1000i128,
+        &2u32,
+    );
+    escrow_client.deposit(&1000i128);
+    escrow_client.release_milestone(&client_addr, &1u32);
+    escrow_client.release_milestone(&client_addr, &1u32);
+}
+
+#[test]
+#[should_panic(expected = "deposit exceeds total escrow amount")]
+fn test_over_deposit() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let client_addr = Address::generate(&env);
+    let contractor_addr = Address::generate(&env);
+    let arbiter_addr = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+
+    let token_contract_id = env
+        .register_stellar_asset_contract_v2(token_admin.clone())
+        .address();
+    let token_admin_client = TokenAdminClient::new(&env, &token_contract_id);
+    token_admin_client.mint(&client_addr, &5000i128);
+
+    let contract_id = env.register(EscrowContract, ());
+    let escrow_client = EscrowContractClient::new(&env, &contract_id);
+
+    escrow_client.initialize(
+        &client_addr,
+        &contractor_addr,
+        &arbiter_addr,
+        &token_contract_id,
+        &1000i128,
+        &2u32,
+    );
+    escrow_client.deposit(&1500i128);
+}
+
+#[test]
+fn test_arbiter_refund_after_partial_release() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let client_addr = Address::generate(&env);
+    let contractor_addr = Address::generate(&env);
+    let arbiter_addr = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+
+    let token_contract_id = env
+        .register_stellar_asset_contract_v2(token_admin.clone())
+        .address();
+    let token = TokenClient::new(&env, &token_contract_id);
+    let token_admin_client = TokenAdminClient::new(&env, &token_contract_id);
+    token_admin_client.mint(&client_addr, &5000i128);
+
+    let contract_id = env.register(EscrowContract, ());
+    let escrow_client = EscrowContractClient::new(&env, &contract_id);
+
+    escrow_client.initialize(
+        &client_addr,
+        &contractor_addr,
+        &arbiter_addr,
+        &token_contract_id,
+        &900i128,
+        &3u32,
+    );
+    escrow_client.deposit(&900i128);
+    escrow_client.release_milestone(&client_addr, &1u32);
+    escrow_client.refund(&arbiter_addr, &600i128);
+
+    assert_eq!(token.balance(&contractor_addr), 300i128);
+    assert_eq!(token.balance(&client_addr), 4700i128);
+    assert_eq!(token.balance(&contract_id), 0i128);
+}
