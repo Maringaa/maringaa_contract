@@ -4,6 +4,11 @@ members = [
   "contracts/*",
 ]
 
+[workspace.package]
+license = "MIT"
+repository = "https://github.com/Maringaa/maringaa_contract"
+edition = "2021"
+
 [workspace.dependencies]
 soroban-sdk = "26"
 

@@ -100,6 +100,23 @@ Each command prints a `C...` contract ID and a Stellar Expert link (see [Deploye
 
 ---
 
+## 🔗 Maringa Ecosystem Repositories
+
+- **Smart Contracts (Stellar / Soroban):** [Maringaa/maringaa_contract](https://github.com/Maringaa/maringaa_contract)
+- **Backend API & Double-Entry Ledger:** [Maringaa/maringaa_backend](https://github.com/Maringaa/maringaa_backend)
+- **Frontend Dashboard:** [Maringaa/maringa_frontend](https://github.com/Maringaa/maringa_frontend)
+- **Architecture & Specifications:** [Maringaa/maringa_docs](https://github.com/Maringaa/maringa_docs)
+
+---
+
+## 🤝 Contributing & License
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+Licensed under the [MIT License](LICENSE).
+
+---
+
 ## 🧪 CI/CD Workflow
 
 The project's GitHub Actions workflow is located at [.github/workflows/ci.yml](file:///home/samuel/works/waves/maringa/contracts/.github/workflows/ci.yml). On every push or pull request to the `main` branch, it runs:
