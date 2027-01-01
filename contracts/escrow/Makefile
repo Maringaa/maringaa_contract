@@ -2,8 +2,11 @@ default: build
 
 all: test
 
-test: build
+test:
 	cargo test
+
+clippy:
+	cargo clippy --all-targets -- -D warnings
 
 build:
 	stellar contract build
