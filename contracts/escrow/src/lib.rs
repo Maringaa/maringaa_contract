@@ -113,11 +113,10 @@ impl EscrowContract {
         let total_amount: i128 = env.storage().instance().get(&DataKey::TotalAmount).unwrap();
         let amount_deposited: i128 = env.storage().instance().get(&DataKey::AmountDeposited).unwrap();
 
-        // Each milestone releases total_amount / total_milestones
-        // To handle division remainders, the last milestone releases the remaining deposited balance.
+        // Each milestone releases total_amount / total_milestones.
+        // The final milestone releases the remaining deposited balance to handle odd remainders.
         let amount_to_release = if milestone_id == total_milestones {
-            // Last milestone releases whatever is left of the total amount (or deposited amount)
-            total_amount - (total_amount / total_milestones as i128) * (total_milestones - 1) as i128
+            amount_deposited
         } else {
             total_amount / total_milestones as i128
         };
