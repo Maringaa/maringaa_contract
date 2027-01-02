@@ -34,10 +34,17 @@ impl RevenueSplitterContract {
             panic!("already initialized");
         }
 
-        // Validate shares sum to 10000 (100.00%)
+        if shares.is_empty() {
+            panic!("shares cannot be empty");
+        }
+
+        // Validate shares sum to 10000 (100.00%) and no recipient has a 0 share
         let mut total_shares: u32 = 0;
         for item in shares.iter() {
             let (_, share) = item;
+            if share == 0 {
+                panic!("recipient share must be positive");
+            }
             total_shares += share;
         }
 
